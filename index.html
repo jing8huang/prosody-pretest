@@ -20,7 +20,7 @@
     }
     .card {
       width: 100%;
-      max-width: 680px;
+      max-width: 700px;
       background: #fff;
       border-radius: 16px;
       padding: 32px;
@@ -108,6 +108,15 @@
       color: #374151;
       margin-bottom: 10px;
     }
+    .warn {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #991b1b;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
   </style>
 </head>
 <body>
@@ -119,6 +128,7 @@
     <input id="participant-id" type="text" placeholder="例如：P01" />
     <br />
     <button id="btn-start">开始练习</button>
+    <div id="audio-warn" class="warn hidden"></div>
   </div>
 
   <!-- 2. 过渡 / 休息页 -->
@@ -185,10 +195,35 @@
       "OAF_choice_sad.wav"
     ];
 
-    // 将 207 个正式音频文件名粘贴到这里
-    const MAIN_AUDIO_FILES = [
-      // "word1_happy.wav", ...
+    // 若你的 207 个音频是「词_情绪.wav」格式，填 69 个词即可自动拼出 207 个文件名；
+    // 若文件名有固定前缀（如 OAF_），把 MAIN_FILE_PREFIX 改成 "OAF_"。
+    // 若文件名完全不规则，可直接把完整文件名数组赋给 MAIN_AUDIO_FILES_OVERRIDE。
+    const MAIN_FILE_PREFIX = "";
+    const MAIN_EXT = ".wav";
+    const MAIN_EMOTIONS = ["neutral", "happy", "sad"];
+    const MAIN_WORDS = [
+      "word01", "word02", "word03", "word04", "word05", "word06", "word07", "word08", "word09", "word10",
+      "word11", "word12", "word13", "word14", "word15", "word16", "word17", "word18", "word19", "word20",
+      "word21", "word22", "word23", "word24", "word25", "word26", "word27", "word28", "word29", "word30",
+      "word31", "word32", "word33", "word34", "word35", "word36", "word37", "word38", "word39", "word40",
+      "word41", "word42", "word43", "word44", "word45", "word46", "word47", "word48", "word49", "word50",
+      "word51", "word52", "word53", "word54", "word55", "word56", "word57", "word58", "word59", "word60",
+      "word61", "word62", "word63", "word64", "word65", "word66", "word67", "word68", "word69"
     ];
+    const MAIN_AUDIO_FILES_OVERRIDE = null;
+
+    function getMainAudioFiles() {
+      if (Array.isArray(MAIN_AUDIO_FILES_OVERRIDE) && MAIN_AUDIO_FILES_OVERRIDE.length > 0) {
+        return MAIN_AUDIO_FILES_OVERRIDE;
+      }
+      const files = [];
+      MAIN_WORDS.forEach((w) => {
+        MAIN_EMOTIONS.forEach((emo) => {
+          files.push(`${MAIN_FILE_PREFIX}${w}_${emo}${MAIN_EXT}`);
+        });
+      });
+      return files;
+    }
 
     // ================= 工具函数 =================
     function parseMeta(filename, prefix, phase, block) {
@@ -199,7 +234,7 @@
         emoRaw === "happy" ? "Happy" :
         emoRaw === "sad" ? "Sad" :
         emoRaw === "neutral" ? "Neutral" : "Unknown";
-      const word = parts.length >= 2 ? parts[parts.length - 2] : clean;
+      const word = parts.length >= 2 ? parts.slice(0, -1).join("_") : clean;
       return {
         filename,
         url: prefix + filename,
@@ -217,7 +252,7 @@
 
     function shuffleAvoidSameWord(arr) {
       const list = [...arr];
-      for (let i = 0; i < 400; i++) {
+      for (let i = 0; i < 500; i++) {
         for (let j = list.length - 1; j > 0; j--) {
           const k = Math.floor(Math.random() * (j + 1));
           [list[j], list[k]] = [list[k], list[j]];
@@ -235,7 +270,6 @@
     }
 
     function buildMainBlocks(files) {
-      // 按词分组，尽量把同一词的不同情绪分散到 3 个 block
       const byWord = new Map();
       files.forEach((f) => {
         const tmp = parseMeta(f, MAIN_PREFIX, "main", 0);
@@ -258,7 +292,7 @@
 
     // ================= 状态 =================
     let participantId = "";
-    let segments = []; // 每个元素为 { phase, block, allowNav, items, title }
+    let segments = [];
     let segIndex = 0;
     let itemIndex = 0;
     let pendingAction = null;
@@ -271,6 +305,7 @@
     const feedbackBox = document.getElementById("feedback-box");
     const btnPrev = document.getElementById("btn-prev");
     const btnNext = document.getElementById("btn-next");
+    const audioWarn = document.getElementById("audio-warn");
 
     function showScreen(target) {
       [elWelcome, elInter, elTrial, elEnd].forEach((s) => s.classList.add("hidden"));
@@ -306,18 +341,15 @@
       document.getElementById("play-count-text").textContent =
         `已播放次数：${item.playCount}（可自由重播）`;
 
-      // 表情显示控制
       const showEmo = isPractice ? true : SHOW_EMOJI_IN_MAIN;
       document.querySelectorAll(".opt-btn .emoji").forEach((e) => {
         e.classList.toggle("hidden", !showEmo);
       });
 
-      // 选项高亮
       document.querySelectorAll(".opt-btn").forEach((btn) => {
         btn.classList.toggle("selected", btn.dataset.emotion === item.response);
       });
 
-      // 练习反馈
       if (isPractice && item.response) {
         const ok = item.response === item.trueEmotion;
         feedbackBox.className = "feedback " + (ok ? "ok" : "bad");
@@ -330,7 +362,6 @@
         feedbackBox.textContent = "";
       }
 
-      // 翻页按钮控制：仅练习允许上一题；正式阶段禁用上一题
       btnPrev.classList.toggle("hidden", !seg.allowNav);
       btnPrev.disabled = !seg.allowNav || itemIndex === 0;
       btnNext.textContent = itemIndex === seg.items.length - 1 ? "完成本段 →" : "下一题 →";
@@ -338,6 +369,14 @@
 
       showScreen(elTrial);
     }
+
+    audioPlayer.addEventListener("error", () => {
+      const item = currentItem();
+      if (!item) return;
+      feedbackBox.className = "feedback bad";
+      feedbackBox.textContent = `音频加载失败：${item.url}（请检查仓库文件名与配置是否一致）`;
+      feedbackBox.classList.remove("hidden");
+    });
 
     audioPlayer.addEventListener("play", () => {
       const item = currentItem();
@@ -356,12 +395,7 @@
         if (item.shownAt !== null) {
           item.rtMs = Math.round(performance.now() - item.shownAt);
         }
-
-        if (seg.phase === "practice") {
-          item.isCorrect = chosen === item.trueEmotion ? 1 : 0;
-        } else {
-          item.isCorrect = "";
-        }
+        item.isCorrect = seg.phase === "practice" ? (chosen === item.trueEmotion ? 1 : 0) : "";
 
         document.querySelectorAll(".opt-btn").forEach((b) => {
           b.classList.toggle("selected", b.dataset.emotion === chosen);
@@ -394,7 +428,6 @@
         return;
       }
 
-      // 本段结束
       if (segIndex < segments.length - 1) {
         const nextSeg = segments[segIndex + 1];
         const isEnteringMain = seg.phase === "practice" && nextSeg.phase === "main";
@@ -420,6 +453,11 @@
       }
     });
 
+    function csvEscape(v) {
+      const s = String(v ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
     function buildCsv() {
       const headers = [
         "participant_id", "phase", "block", "trial_in_block",
@@ -433,7 +471,7 @@
             participantId, it.phase, it.block, idx + 1,
             it.filename, it.word, it.trueEmotion, it.response,
             it.isCorrect, it.playCount, it.rtMs
-          ].join(","));
+          ].map(csvEscape).join(","));
         });
       });
       return rows.join("\n");
@@ -471,16 +509,20 @@
       const practiceItems = shuffleAvoidSameWord(
         PRACTICE_FILES.map((f) => parseMeta(f, PRACTICE_PREFIX, "practice", 0))
       );
+      const mainFiles = getMainAudioFiles();
 
       segments = [
         { phase: "practice", block: 0, allowNav: true, items: practiceItems }
       ];
 
-      if (MAIN_AUDIO_FILES.length > 0) {
-        const blocks = buildMainBlocks(MAIN_AUDIO_FILES);
+      if (mainFiles.length > 0) {
+        const blocks = buildMainBlocks(mainFiles);
         blocks.forEach((items, i) => {
           segments.push({ phase: "main", block: i + 1, allowNav: false, items });
         });
+      } else {
+        audioWarn.textContent = "未检测到正式音频配置，仅加载了练习阶段。";
+        audioWarn.classList.remove("hidden");
       }
 
       segIndex = 0;
