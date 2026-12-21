@@ -1,229 +1,492 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>英语情绪韵律识别预测试</title>
-<style>
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
-  body { margin: 0; background: #f4f6f9; color: #222; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-  .card { background: #fff; width: 100%; max-width: 620px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 36px 32px; text-align: center; }
-  h2 { margin-top: 0; color: #1a202c; }
-  p { line-height: 1.7; color: #4a5568; }
-  input[type="text"] { padding: 10px 14px; font-size: 16px; border: 1px solid #cbd5e0; border-radius: 8px; width: 220px; text-align: center; margin: 12px 0 20px; }
-  button { padding: 12px 24px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; background: #3b82f6; color: #fff; transition: background 0.15s; }
-  button:hover { background: #2563eb; }
-  button:disabled { background: #cbd5e0; cursor: not-allowed; }
-  .options { display: flex; gap: 14px; justify-content: center; margin: 28px 0 12px; flex-wrap: wrap; }
-  .opt-btn { flex: 1; min-width: 120px; padding: 16px 12px; font-size: 17px; font-weight: 600; background: #f8fafc; color: #1e293b; border: 2px solid #e2e8f0; border-radius: 10px; }
-  .opt-btn:hover { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
-  .progress { font-size: 14px; color: #64748b; margin-bottom: 18px; }
-  audio { width: 100%; max-width: 420px; margin: 16px 0; }
-  .play-info { font-size: 13px; color: #64748b; margin-bottom: 8px; }
-  .hidden { display: none; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>英语情绪韵律识别测试</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #222;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    .hidden { display: none; }
+    input {
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      width: 240px;
+      text-align: center;
+      margin: 14px 0 20px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #2f6fed;
+      color: #fff;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    button:hover:not(:disabled) { opacity: 0.92; }
+    button:active:not(:disabled) { transform: scale(0.99); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary {
+      background: #eef2f7;
+      color: #222;
+      border: 1px solid #cfd7e3;
+    }
+    audio { width: 100%; margin: 18px 0 10px; }
+    .meta { color: #555; font-size: 14px; margin-bottom: 12px; }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .opt-btn {
+      background: #fff;
+      color: #222;
+      border: 2px solid #d5dce6;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .opt-btn .emoji { font-size: 26px; line-height: 1; }
+    .opt-btn.selected {
+      border-color: #2f6fed;
+      background: #eef4ff;
+    }
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .feedback.ok { background: #e8f7ee; color: #166534; border: 1px solid #86efac; }
+    .feedback.bad { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #374151;
+      margin-bottom: 10px;
+    }
+  </style>
 </head>
 <body>
-
-<div class="card">
-  <!-- 欢迎页 -->
-  <div id="screen-welcome">
-    <h2>英语情绪韵律识别预测试</h2>
-    <p>欢迎参加本实验！请佩戴耳机并将音量调至舒适水平。<br>
-    接下来的每一题中，您将听到一段英语单词录音，请判断说话者表达的情绪（<b>Neutral</b> / <b>Happy</b> / <b>Sad</b>）。<br>
-    音频可以<b>自由重复播放</b>，确认后点击对应选项即可进入下一题。</p>
-    <p>请输入您的参与者编号（如 <code>P01</code>）：</p>
-    <input type="text" id="pid-input" placeholder="例如：P01">
-    <br>
-    <button onclick="startExperiment()">开始测试</button>
+  <!-- 1. 欢迎页 -->
+  <div id="screen-welcome" class="card">
+    <h1>英语情绪韵律识别测试</h1>
+    <p>请佩戴耳机并将音量调至舒适水平。测试包含<strong>练习部分（9题）</strong>与<strong>正式部分（3个区块，共207题，中间可休息）</strong>。</p>
+    <p>练习阶段会即时提示对错，并允许前后翻页；正式阶段请连续作答，每部分之间可休息。</p>
+    <input id="participant-id" type="text" placeholder="例如：P01" />
+    <br />
+    <button id="btn-start">开始练习</button>
   </div>
 
-  <!-- 试次页 -->
-  <div id="screen-trial" class="hidden">
-    <div class="progress" id="progress-text">第 1 / 9 题</div>
+  <!-- 2. 过渡 / 休息页 -->
+  <div id="screen-intermission" class="card hidden">
+    <div id="inter-badge" class="badge">阶段提示</div>
+    <h2 id="inter-title"></h2>
+    <p id="inter-desc"></p>
+    <button id="btn-continue">继续</button>
+  </div>
+
+  <!-- 3. 答题页 -->
+  <div id="screen-trial" class="card hidden">
+    <div id="trial-badge" class="badge">练习阶段</div>
+    <h3 id="trial-progress">第 1 / 9 题</h3>
     <p>请听取下面的音频，判断说话者表达的情绪：</p>
-    <audio id="audio-player" controls preload="auto"></audio>
-    <div class="play-info" id="play-count-text">已播放次数：0（可自由重播）</div>
+    <audio id="audio-player" controls preload="metadata"></audio>
+    <div class="meta" id="play-count-text">已播放次数：0（可自由重播）</div>
+
     <div class="options">
-      <button class="opt-btn" onclick="recordAnswer('Neutral')">Neutral</button>
-      <button class="opt-btn" onclick="recordAnswer('Happy')">Happy</button>
-      <button class="opt-btn" onclick="recordAnswer('Sad')">Sad</button>
+      <button class="opt-btn" data-emotion="Neutral">
+        <span class="emoji">😐</span>
+        <span>Neutral</span>
+      </button>
+      <button class="opt-btn" data-emotion="Happy">
+        <span class="emoji">😊</span>
+        <span>Happy</span>
+      </button>
+      <button class="opt-btn" data-emotion="Sad">
+        <span class="emoji">😢</span>
+        <span>Sad</span>
+      </button>
+    </div>
+
+    <div id="feedback-box" class="feedback hidden"></div>
+
+    <div class="nav-row">
+      <button id="btn-prev" class="secondary">← 上一题</button>
+      <button id="btn-next" disabled>下一题 →</button>
     </div>
   </div>
 
-  <!-- 区块休息页 -->
-  <div id="screen-break" class="hidden">
-    <h2 id="break-title">休息一下</h2>
-    <p id="break-desc">您已完成本部分测试，请短暂放松眼睛和耳朵。准备好后点击下方按钮继续。</p>
-    <button onclick="resumeFromBreak()">继续下一部分</button>
+  <!-- 4. 结束页 -->
+  <div id="screen-end" class="card hidden">
+    <h2>测试完成！</h2>
+    <p>结果 CSV 已尝试自动下载。若未自动下载，请点击下方按钮手动保存并回传。</p>
+    <button id="btn-download">手动下载 CSV</button>
   </div>
 
-  <!-- 结束页 -->
-  <div id="screen-end" class="hidden">
-    <h2>测试完成，非常感谢您的参与！</h2>
-    <p>您的结果文件（CSV）已尝试自动下载。<br>如果浏览器未自动弹出下载，请点击下方按钮手动保存，并发送给主试：</p>
-    <button onclick="downloadCSV()">下载 CSV 结果文件</button>
-  </div>
-</div>
+  <script>
+    // ================= 配置区 =================
+    const PRACTICE_PREFIX = "practice_w/";
+    const MAIN_PREFIX = "main_w/";
+    const SHOW_EMOJI_IN_MAIN = true; // 如需正式盲测去掉表情，改为 false
 
-<script>
-// ================= 1. 音频列表配置区域 =================
-// 目前先放你的 9 个练习音频。
-// 后续扩充到 207 段录音时，只需把文件名列表粘贴进这个数组即可！
-const AUDIO_FILES = [
-  "OAF_back_happy.wav",
-  "OAF_back_neutral.wav",
-  "OAF_back_sad.wav",
-  "OAF_chief_happy.wav",
-  "OAF_chief_neutral.wav",
-  "OAF_chief_sad.wav",
-  "OAF_choice_happy.wav",
-  "OAF_choice_neutral.wav",
-  "OAF_choice_sad.wav"
-];
+    const PRACTICE_FILES = [
+      "OAF_back_happy.wav",
+      "OAF_back_neutral.wav",
+      "OAF_back_sad.wav",
+      "OAF_chief_happy.wav",
+      "OAF_chief_neutral.wav",
+      "OAF_chief_sad.wav",
+      "OAF_choice_happy.wav",
+      "OAF_choice_neutral.wav",
+      "OAF_choice_sad.wav"
+    ];
 
-const MEDIA_PREFIX = ""; // 音频就在仓库根目录
-const NUM_BLOCKS = 3;          // 分成 3 个区块，中间自动插入 2 次休息
+    // 将 207 个正式音频文件名粘贴到这里
+    const MAIN_AUDIO_FILES = [
+      // "word1_happy.wav", ...
+    ];
 
-// ================= 2. 解析与防同词连续伪随机 =================
-const EMO_MAP = { neutral: "Neutral", happy: "Happy", sad: "Sad" };
-
-function parseFile(fname) {
-  const stem = fname.replace(/\.(wav|mp3|ogg)$/i, "");
-  const parts = stem.split("_");
-  let word = stem, emoRaw = "";
-  if (parts.length >= 3) {
-    word = parts[1];
-    emoRaw = parts[2].toLowerCase();
-  } else if (parts.length === 2) {
-    word = parts[0];
-    emoRaw = parts[1].toLowerCase();
-  }
-  return {
-    filename: fname,
-    target_word: word,
-    preset_emotion: EMO_MAP[emoRaw] || emoRaw
-  };
-}
-
-function shuffleArray(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function makeNoAdjacentShuffle(items) {
-  for (let attempt = 0; attempt < 2000; attempt++) {
-    const s = shuffleArray(items);
-    let ok = true;
-    for (let i = 1; i < s.length; i++) {
-      if (s[i].target_word === s[i - 1].target_word) { ok = false; break; }
+    // ================= 工具函数 =================
+    function parseMeta(filename, prefix, phase, block) {
+      const clean = filename.replace(/\.[^.]+$/, "");
+      const parts = clean.split("_");
+      const emoRaw = (parts[parts.length - 1] || "").toLowerCase();
+      const trueEmotion =
+        emoRaw === "happy" ? "Happy" :
+        emoRaw === "sad" ? "Sad" :
+        emoRaw === "neutral" ? "Neutral" : "Unknown";
+      const word = parts.length >= 2 ? parts[parts.length - 2] : clean;
+      return {
+        filename,
+        url: prefix + filename,
+        word,
+        trueEmotion,
+        phase,
+        block,
+        playCount: 0,
+        response: "",
+        isCorrect: "",
+        rtMs: "",
+        shownAt: null
+      };
     }
-    if (ok) return s;
-  }
-  return shuffleArray(items);
-}
 
-// ================= 3. 运行状态与交互 =================
-let participantId = "";
-let trials = [];
-let currentIndex = 0;
-let playCount = 0;
-let results = [];
-let breakPoints = [];
+    function shuffleAvoidSameWord(arr) {
+      const list = [...arr];
+      for (let i = 0; i < 400; i++) {
+        for (let j = list.length - 1; j > 0; j--) {
+          const k = Math.floor(Math.random() * (j + 1));
+          [list[j], list[k]] = [list[k], list[j]];
+        }
+        let hasAdjacentSameWord = false;
+        for (let j = 1; j < list.length; j++) {
+          if (list[j].word === list[j - 1].word) {
+            hasAdjacentSameWord = true;
+            break;
+          }
+        }
+        if (!hasAdjacentSameWord) return list;
+      }
+      return list;
+    }
 
-const audioEl = document.getElementById("audio-player");
-audioEl.addEventListener("play", () => {
-  playCount += 1;
-  document.getElementById("play-count-text").textContent = `已播放次数：${playCount}（可自由重播）`;
-});
+    function buildMainBlocks(files) {
+      // 按词分组，尽量把同一词的不同情绪分散到 3 个 block
+      const byWord = new Map();
+      files.forEach((f) => {
+        const tmp = parseMeta(f, MAIN_PREFIX, "main", 0);
+        if (!byWord.has(tmp.word)) byWord.set(tmp.word, []);
+        byWord.get(tmp.word).push(tmp);
+      });
 
-function showScreen(id) {
-  ["screen-welcome", "screen-trial", "screen-break", "screen-end"].forEach(s => {
-    document.getElementById(s).classList.toggle("hidden", s !== id);
-  });
-}
+      const buckets = [[], [], []];
+      let cursor = 0;
+      for (const [, items] of byWord.entries()) {
+        const shuffledItems = shuffleAvoidSameWord(items);
+        shuffledItems.forEach((item) => {
+          const b = (cursor % 3) + 1;
+          buckets[b - 1].push({ ...item, block: b });
+          cursor++;
+        });
+      }
+      return buckets.map((b) => shuffleAvoidSameWord(b));
+    }
 
-function startExperiment() {
-  const val = document.getElementById("pid-input").value.trim();
-  participantId = val || ("P_" + Date.now().toString().slice(-4));
-  const parsed = AUDIO_FILES.map(parseFile);
-  trials = makeNoAdjacentShuffle(parsed);
+    // ================= 状态 =================
+    let participantId = "";
+    let segments = []; // 每个元素为 { phase, block, allowNav, items, title }
+    let segIndex = 0;
+    let itemIndex = 0;
+    let pendingAction = null;
 
-  const blockSize = Math.max(1, Math.floor(trials.length / NUM_BLOCKS));
-  breakPoints = [blockSize, blockSize * 2].filter(x => x > 0 && x < trials.length);
+    const elWelcome = document.getElementById("screen-welcome");
+    const elInter = document.getElementById("screen-intermission");
+    const elTrial = document.getElementById("screen-trial");
+    const elEnd = document.getElementById("screen-end");
+    const audioPlayer = document.getElementById("audio-player");
+    const feedbackBox = document.getElementById("feedback-box");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
 
-  currentIndex = 0;
-  results = [];
-  loadTrial();
-}
+    function showScreen(target) {
+      [elWelcome, elInter, elTrial, elEnd].forEach((s) => s.classList.add("hidden"));
+      target.classList.remove("hidden");
+    }
 
-function loadTrial() {
-  const item = trials[currentIndex];
-  playCount = 0;
-  document.getElementById("progress-text").textContent = `第 ${currentIndex + 1} / ${trials.length} 题`;
-  document.getElementById("play-count-text").textContent = `已播放次数：0（可自由重播）`;
-  audioEl.src = MEDIA_PREFIX + item.filename;
-  audioEl.load();
-  showScreen("screen-trial");
-}
+    function showIntermission(badge, title, desc, onContinue) {
+      audioPlayer.pause();
+      document.getElementById("inter-badge").textContent = badge;
+      document.getElementById("inter-title").textContent = title;
+      document.getElementById("inter-desc").textContent = desc;
+      pendingAction = onContinue;
+      showScreen(elInter);
+    }
 
-function recordAnswer(choice) {
-  audioEl.pause();
-  const item = trials[currentIndex];
-  results.push({
-    participant_id: participantId,
-    audio_filename: item.filename,
-    target_word: item.target_word,
-    preset_emotion: item.preset_emotion,
-    participant_choice: choice,
-    is_correct: choice === item.preset_emotion ? 1 : 0,
-    trial_order: currentIndex + 1,
-    play_count: playCount
-  });
+    function currentSeg() { return segments[segIndex]; }
+    function currentItem() { return currentSeg().items[itemIndex]; }
 
-  currentIndex += 1;
-  if (currentIndex >= trials.length) {
-    showScreen("screen-end");
-    downloadCSV();
-    return;
-  }
-  if (breakPoints.includes(currentIndex)) {
-    const bNum = breakPoints.indexOf(currentIndex) + 1;
-    document.getElementById("break-title").textContent = `休息一下（已完成第 ${bNum} / ${NUM_BLOCKS} 部分）`;
-    showScreen("screen-break");
-  } else {
-    loadTrial();
-  }
-}
+    function renderTrial() {
+      const seg = currentSeg();
+      const item = currentItem();
+      const isPractice = seg.phase === "practice";
 
-function resumeFromBreak() {
-  loadTrial();
-}
+      item.shownAt = performance.now();
+      audioPlayer.pause();
+      audioPlayer.src = item.url;
+      audioPlayer.load();
 
-function downloadCSV() {
-  const headers = [
-    "participant_id", "audio_filename", "target_word",
-    "preset_emotion", "participant_choice", "is_correct",
-    "trial_order", "play_count"
-  ];
-  const lines = [headers.join(",")];
-  results.forEach(r => {
-    lines.push(headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(","));
-  });
-  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `prosody_${participantId}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-</script>
+      document.getElementById("trial-badge").textContent =
+        isPractice ? "练习阶段（即时反馈 · 可翻页）" : `正式测试 · Block ${seg.block} / 3`;
+      document.getElementById("trial-progress").textContent =
+        `第 ${itemIndex + 1} / ${seg.items.length} 题`;
+      document.getElementById("play-count-text").textContent =
+        `已播放次数：${item.playCount}（可自由重播）`;
+
+      // 表情显示控制
+      const showEmo = isPractice ? true : SHOW_EMOJI_IN_MAIN;
+      document.querySelectorAll(".opt-btn .emoji").forEach((e) => {
+        e.classList.toggle("hidden", !showEmo);
+      });
+
+      // 选项高亮
+      document.querySelectorAll(".opt-btn").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.emotion === item.response);
+      });
+
+      // 练习反馈
+      if (isPractice && item.response) {
+        const ok = item.response === item.trueEmotion;
+        feedbackBox.className = "feedback " + (ok ? "ok" : "bad");
+        feedbackBox.textContent = ok
+          ? `✓ 正确！该录音为 ${item.trueEmotion}。`
+          : `✕ 不太对，该录音实际为 ${item.trueEmotion}（你选了 ${item.response}）。`;
+        feedbackBox.classList.remove("hidden");
+      } else {
+        feedbackBox.className = "feedback hidden";
+        feedbackBox.textContent = "";
+      }
+
+      // 翻页按钮控制：仅练习允许上一题；正式阶段禁用上一题
+      btnPrev.classList.toggle("hidden", !seg.allowNav);
+      btnPrev.disabled = !seg.allowNav || itemIndex === 0;
+      btnNext.textContent = itemIndex === seg.items.length - 1 ? "完成本段 →" : "下一题 →";
+      btnNext.disabled = !item.response;
+
+      showScreen(elTrial);
+    }
+
+    audioPlayer.addEventListener("play", () => {
+      const item = currentItem();
+      if (!item) return;
+      item.playCount += 1;
+      document.getElementById("play-count-text").textContent =
+        `已播放次数：${item.playCount}（可自由重播）`;
+    });
+
+    document.querySelectorAll(".opt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const seg = currentSeg();
+        const item = currentItem();
+        const chosen = btn.dataset.emotion;
+        item.response = chosen;
+        if (item.shownAt !== null) {
+          item.rtMs = Math.round(performance.now() - item.shownAt);
+        }
+
+        if (seg.phase === "practice") {
+          item.isCorrect = chosen === item.trueEmotion ? 1 : 0;
+        } else {
+          item.isCorrect = "";
+        }
+
+        document.querySelectorAll(".opt-btn").forEach((b) => {
+          b.classList.toggle("selected", b.dataset.emotion === chosen);
+        });
+
+        if (seg.phase === "practice") {
+          const ok = chosen === item.trueEmotion;
+          feedbackBox.className = "feedback " + (ok ? "ok" : "bad");
+          feedbackBox.textContent = ok
+            ? `✓ 正确！该录音为 ${item.trueEmotion}。`
+            : `✕ 不太对，该录音实际为 ${item.trueEmotion}（你选了 ${chosen}）。`;
+          feedbackBox.classList.remove("hidden");
+        }
+        btnNext.disabled = false;
+      });
+    });
+
+    btnPrev.addEventListener("click", () => {
+      if (currentSeg().allowNav && itemIndex > 0) {
+        itemIndex -= 1;
+        renderTrial();
+      }
+    });
+
+    btnNext.addEventListener("click", () => {
+      const seg = currentSeg();
+      if (itemIndex < seg.items.length - 1) {
+        itemIndex += 1;
+        renderTrial();
+        return;
+      }
+
+      // 本段结束
+      if (segIndex < segments.length - 1) {
+        const nextSeg = segments[segIndex + 1];
+        const isEnteringMain = seg.phase === "practice" && nextSeg.phase === "main";
+        const title = isEnteringMain
+          ? "练习结束，即将进入正式测试"
+          : `第 ${seg.block} 部分已完成`;
+        const desc = isEnteringMain
+          ? "正式测试共 3 个区块（每区块 69 题），期间不再提示对错且无法返回上一题。准备好后点击继续。"
+          : `请适当休息（摘下耳机放松眼睛），准备好后点击继续进入第 ${nextSeg.block} 部分。`;
+
+        showIntermission(
+          isEnteringMain ? "阶段过渡" : "休息一下",
+          title,
+          desc,
+          () => {
+            segIndex += 1;
+            itemIndex = 0;
+            renderTrial();
+          }
+        );
+      } else {
+        finishTest();
+      }
+    });
+
+    function buildCsv() {
+      const headers = [
+        "participant_id", "phase", "block", "trial_in_block",
+        "filename", "word", "true_emotion", "response",
+        "is_correct", "play_count", "rt_ms"
+      ];
+      const rows = [headers.join(",")];
+      segments.forEach((seg) => {
+        seg.items.forEach((it, idx) => {
+          rows.push([
+            participantId, it.phase, it.block, idx + 1,
+            it.filename, it.word, it.trueEmotion, it.response,
+            it.isCorrect, it.playCount, it.rtMs
+          ].join(","));
+        });
+      });
+      return rows.join("\n");
+    }
+
+    function downloadCsv() {
+      const csv = buildCsv();
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prosody_${participantId || "unknown"}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function finishTest() {
+      audioPlayer.pause();
+      downloadCsv();
+      showScreen(elEnd);
+    }
+
+    document.getElementById("btn-continue").addEventListener("click", () => {
+      if (pendingAction) pendingAction();
+    });
+
+    document.getElementById("btn-download").addEventListener("click", downloadCsv);
+
+    document.getElementById("btn-start").addEventListener("click", () => {
+      const rawId = document.getElementById("participant-id").value.trim();
+      participantId = rawId || "P_TEST";
+
+      const practiceItems = shuffleAvoidSameWord(
+        PRACTICE_FILES.map((f) => parseMeta(f, PRACTICE_PREFIX, "practice", 0))
+      );
+
+      segments = [
+        { phase: "practice", block: 0, allowNav: true, items: practiceItems }
+      ];
+
+      if (MAIN_AUDIO_FILES.length > 0) {
+        const blocks = buildMainBlocks(MAIN_AUDIO_FILES);
+        blocks.forEach((items, i) => {
+          segments.push({ phase: "main", block: i + 1, allowNav: false, items });
+        });
+      }
+
+      segIndex = 0;
+      itemIndex = 0;
+      renderTrial();
+    });
+  </script>
 </body>
 </html>
